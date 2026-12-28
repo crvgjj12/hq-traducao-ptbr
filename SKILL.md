@@ -48,5 +48,12 @@ Esta skill transforma PDFs/imagens de quadrinhos em edições traduzidas para **
 - `scripts/render_hq.py` — limpa balões preservando o contorno e renderiza o JSON em PDF sem margens brancas (com suporte a ênfase inline, aspas curvas, eixo único e entrelinha calibrada).
 - `scripts/qa_reocr.py` — audita páginas renderizadas via RapidOCR buscando sobras em inglês.
 
+## Lições aprendidas (erros reais já eliminados)
+1. **Nunca limite a limpeza à `caixa` manual.** Se a caixa errar 8 px em uma borda, sobram cacos de letra (`T`, `WI`, `I LOVE`, `...AND YOU`, `YEARS AGO...`). `render_hq.py` agora **auto-expande da semente até o contorno preto real (+72 px)** para apagar 100% parede a parede, mantendo `place_mask` restrita ao lóbulo individual.
+2. **Em balões duplos/triplos, separe os lóbulos sem sobreposição.** Nunca deixe duas `caixa` invadirem uma à outra — o texto de um lóbulo pode encostar ou invadir o vizinho.
+3. **Em balões com rabicho horizontal longo, exclua o rabicho da `caixa` de posicionamento.** O rabicho puxa o centroide e joga o texto para cima da borda oposta.
+4. **Não confie só em `qa_reocr.py` para garantir limpeza.** RapidOCR ignora cacos de 1–2 letras e pontas de letras cortadas. Por isso, **sempre** rode o **gate matemático de interior limpo** antes de desenhar PT-BR e monte uma **folha de contato ampliada** com os balões duplos, bordas e narrações para inspeção visual!
+5. **Fallback de texto nunca usa o centro cru da `caixa`.** Sempre use o pico real do `cv2.distanceTransform` do interior do balão.
+
 ## APIs gratuitas (opcionais via `llm-router`)
 Veja [`.env.example`](.env.example) e [`README.md`](README.md). Nenhuma API externa é obrigatória para usar a skill: ela funciona de ponta a ponta apenas com a visão do próprio agente + Python local (`pymupdf`, `opencv-python-headless`, `pillow`, `rapidocr-onnxruntime`). Configurar provedores gratuitos (Groq, Cloudflare Workers AI, OpenRouter, Google AI Studio, NVIDIA NIM ou Ollama local) ajuda a delegar a **segunda revisão** e auditorias de consistência em lote, economizando tokens e tempo.

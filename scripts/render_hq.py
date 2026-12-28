@@ -129,9 +129,14 @@ def wrap_balanced(draw, token_pairs, fn_norm, fn_emph, space_w):
 
 
 def clean_balloon_interior(img_bgr, caixa, is_edge=False, is_bottom_clip=False, is_yellow_box=False):
+    """Auto-expande da semente dentro de `caixa` até o contorno preto real (+72 px),
+    apaga 100% da tinta/pontos/aspas no interior (parede a parede, preservando a borda),
+    mas mantém `place_mask` restrita ao lóbulo individual de `caixa`.
+    Retorna `(mask_info, leftover_px)` para o gate matemático de limpeza!
+    """
     H, W = img_bgr.shape[:2]
     x1, y1, x2, y2 = [int(v) for v in caixa]
-    pad = 24
+    pad = 72
     rx1, ry1 = max(0, x1 - pad), max(0, y1 - pad)
     rx2, ry2 = min(W, x2 + pad), min(H, y2 + pad)
     roi = img_bgr[ry1:ry2, rx1:rx2]
@@ -140,88 +145,73 @@ def clean_balloon_interior(img_bgr, caixa, is_edge=False, is_bottom_clip=False, 
 
     hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
     if is_yellow_box:
-        light = (hsv[:, :, 2] > 180) & (hsv[:, :, 0] >= 18) & (hsv[:, :, 0] <= 42) & (hsv[:, :, 1] >= 40) & (hsv[:, :, 1] < 160)
+        light = ((hsv[:, :, 2] > 160) & (hsv[:, :, 0] >= 18) & (hsv[:, :, 0] <= 46) & (hsv[:, :, 1] >= 40) & (hsv[:, :, 1] < 200)).astype(np.uint8) * 255
     else:
-        light = (hsv[:, :, 1] < 60) & (hsv[:, :, 2] > 195)
+        light = ((hsv[:, :, 1] < 62) & (hsv[:, :, 2] > 192)).astype(np.uint8) * 255
 
-    sub = light[max(0, cy1):min(rh, cy2), max(0, cx1):min(rw, cx2)]
-    if np.sum(sub) < 120:
-        return None
-    bg_bgr = np.median(roi[max(0, cy1):min(rh, cy2), max(0, cx1):min(rw, cx2)][sub], axis=0).astype(np.uint8)
+    seed_box = light[max(0, cy1):min(rh, cy2), max(0, cx1):min(rw, cx2)]
+    if np.sum(seed_box) < 120:
+        return None, 0
+    bg_bgr = np.median(roi[max(0, cy1):min(rh, cy2), max(0, cx1):min(rw, cx2)][seed_box > 0], axis=0).astype(np.uint8)
 
+    # Localiza o contorno completo do balão (para na linha preta real!)
+    num, lbl, stats, _ = cv2.connectedComponentsWithStats(light, connectivity=8)
+    tcx = min(max(0, (cx1 + cx2) // 2), rw - 1)
+    tcy = min(max(0, (cy1 + cy2) // 2), rh - 1)
+    best_lbl = int(lbl[tcy, tcx])
+    if best_lbl == 0 or stats[best_lbl, cv2.CC_STAT_AREA] < 300:
+        sub_lbl = lbl[max(0, cy1):min(rh, cy2), max(0, cx1):min(rw, cx2)]
+        vals, cnts = np.unique(sub_lbl[sub_lbl > 0], return_counts=True)
+        if len(vals) == 0:
+            return None, 0
+        best_lbl = int(vals[np.argmax(cnts)])
+
+    comp_mask = ((lbl == best_lbl).astype(np.uint8)) * 255
+    contours, _ = cv2.findContours(comp_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    filled = np.zeros_like(comp_mask)
+    cv2.drawContours(filled, contours, -1, 255, -1)
+
+    if is_bottom_clip:
+        filled[max(0, cy2 - 1):, :] = 0
+
+    # PASSO 1: Apaga tinta, halos, aspas e riscos parede a parede dentro do contorno erodido (2px)!
+    safe_erase = cv2.erode(filled, np.ones((3, 3), np.uint8), iterations=1)
     diff = np.linalg.norm(roi.astype(np.float32) - bg_bgr.astype(np.float32), axis=2)
-    is_non_bg = (diff > 28).astype(np.uint8)
-    num, labels, stats, _ = cv2.connectedComponentsWithStats(is_non_bg, connectivity=8)
+    dirty = (diff > 18) & (safe_erase > 0)
+    dn, dl, dstats, _ = cv2.connectedComponentsWithStats(dirty.astype(np.uint8), connectivity=8)
+    for i in range(1, dn):
+        if dstats[i, cv2.CC_STAT_AREA] <= 5000:  # preserva bordas/divisórias contínuas grandes
+            roi[dl == i] = bg_bgr
 
-    outline_or_art = np.zeros((rh, rw), dtype=np.uint8)
-    letter_ink = np.zeros((rh, rw), dtype=np.uint8)
+    # Limpeza extra de cacos próximos à caixa (até +28px) dentro do contorno
+    inner_5 = cv2.erode(filled, np.ones((5, 5), np.uint8), iterations=1)
+    bx_mask = np.zeros_like(filled)
+    bx_mask[max(0, cy1 - 28):min(rh, cy2 + 28), max(0, cx1 - 28):min(rw, cx2 + 28)] = 255
+    leftover_mask = (np.linalg.norm(roi.astype(np.float32) - bg_bgr.astype(np.float32), axis=2) > 22) & (inner_5 > 0) & (bx_mask > 0)
+    ln, ll, ls, _ = cv2.connectedComponentsWithStats(leftover_mask.astype(np.uint8), connectivity=8)
+    for i in range(1, ln):
+        if ls[i, cv2.CC_STAT_AREA] < 4000:
+            roi[ll == i] = bg_bgr
 
-    for i in range(1, num):
-        lx, ly, lw, lh, area = stats[i]
-        touches_roi = (lx == 0 or ly == 0 or (lx + lw) >= rw or (ly + lh) >= rh)
-        comp = (labels == i)
-        if is_bottom_clip and (ry1 + ly) >= y2 - 2:
-            outline_or_art[comp] = 255
-            continue
-        if touches_roi or max(lw, lh) > 95 or area > 2600:
-            if touches_roi:
-                outline_or_art[comp] = 255
-            else:
-                dil = cv2.dilate(comp.astype(np.uint8), np.ones((5, 5), np.uint8))
-                ring_sat = float(np.mean(hsv[(dil > 0) & (~comp), 1]))
-                inside = (lx >= cx1 - 1 and ly >= cy1 - 1 and (lx + lw) <= cx2 + 1 and (ly + lh) <= cy2 + 1)
-                if inside and (is_yellow_box or ring_sat < 40) and area < 6500:
-                    letter_ink[comp] = 255
-                else:
-                    outline_or_art[comp] = 255
-        elif (lx + lw) >= cx1 - 2 and (ly + lh) >= cy1 - 2 and lx <= cx2 + 2 and ly <= cy2 + 2:
-            letter_ink[comp] = 255
-        else:
-            outline_or_art[comp] = 255
-
-    erase_mask = cv2.dilate(letter_ink, np.ones((3, 3), np.uint8), iterations=1)
-    box_clip = np.zeros((rh, rw), dtype=np.uint8)
-    box_clip[max(0, cy1 - 3):min(rh, cy2 - 1 if is_bottom_clip else cy2 + 3), max(0, cx1 - 3):min(rw, cx2 + 3)] = 255
-    roi[(erase_mask & box_clip & cv2.bitwise_not(outline_or_art)) > 0] = bg_bgr
-
-    clean_bg = (np.linalg.norm(roi.astype(np.float32) - bg_bgr.astype(np.float32), axis=2) < 30).astype(np.uint8) * 255
-    unpad = np.zeros((rh, rw), dtype=np.uint8)
-    unpad[max(0, cy1):min(rh, cy2 - 1 if is_bottom_clip else cy2), max(0, cx1):min(rw, cx2)] = 255
-    usable = clean_bg & unpad
-
-    cn, cl, cstats, ccent = cv2.connectedComponentsWithStats(usable, connectivity=8)
-    if cn > 1:
-        tcx, tcy = (cx1 + cx2) / 2.0, (cy1 + cy2) / 2.0
-        best_i, best_sc = 1, -1.0
-        for i in range(1, cn):
-            a = cstats[i, cv2.CC_STAT_AREA]
-            if a < 250:
-                continue
-            sc = a / (1.0 + np.hypot(ccent[i][0] - tcx, ccent[i][1] - tcy) * 0.015)
-            if sc > best_sc:
-                best_sc, best_i = sc, i
-        usable = ((cl == best_i).astype(np.uint8)) * 255
-
-    contours, _ = cv2.findContours(usable, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-    usable_filled = np.zeros_like(usable)
-    cv2.drawContours(usable_filled, contours, -1, 255, -1)
-
-    # Remove tiny isolated specks inside safe interior
-    inner_safe = cv2.erode(usable_filled, np.ones((7, 7), np.uint8), iterations=1)
-    residual = (np.linalg.norm(roi.astype(np.float32) - bg_bgr.astype(np.float32), axis=2) > 22) & (inner_safe > 0)
-    if np.any(residual):
-        rn, rlbl, rstats, _ = cv2.connectedComponentsWithStats(residual.astype(np.uint8), connectivity=8)
-        for i in range(1, rn):
-            if rstats[i, cv2.CC_STAT_AREA] < 240:
-                roi[rlbl == i] = bg_bgr
+    # PASSO 2: Máscara de posicionamento restrita ao PRÓPRIO lóbulo (`caixa` + 6px)!
+    lobe_clip = np.zeros_like(filled)
+    lobe_clip[max(0, cy1 - 6):min(rh, cy2 + 6), max(0, cx1 - 6):min(rw, cx2 + 6)] = 255
+    place_mask = filled & lobe_clip
+    pn, pl, ps, _ = cv2.connectedComponentsWithStats(place_mask, connectivity=8)
+    if pn > 1:
+        best_p = max(range(1, pn), key=lambda i: ps[i, cv2.CC_STAT_AREA])
+        place_mask = ((pl == best_p).astype(np.uint8)) * 255
 
     if is_edge and x2 >= W - 2:
-        dist = cv2.distanceTransform(cv2.copyMakeBorder(usable_filled, 0, 0, 0, 32, cv2.BORDER_CONSTANT, value=255), cv2.DIST_L2, 5)[:, :rw]
+        dist = cv2.distanceTransform(cv2.copyMakeBorder(place_mask, 0, 0, 0, 32, cv2.BORDER_CONSTANT, value=255), cv2.DIST_L2, 5)[:, :rw]
     elif is_edge and x1 <= 2:
-        dist = cv2.distanceTransform(cv2.copyMakeBorder(usable_filled, 0, 0, 32, 0, cv2.BORDER_CONSTANT, value=255), cv2.DIST_L2, 5)[:, 32:]
+        dist = cv2.distanceTransform(cv2.copyMakeBorder(place_mask, 0, 0, 32, 0, cv2.BORDER_CONSTANT, value=255), cv2.DIST_L2, 5)[:, 32:]
     else:
-        dist = cv2.distanceTransform(usable_filled, cv2.DIST_L2, 5)
-    return (rx1, ry1, dist, float(dist.max()))
+        dist = cv2.distanceTransform(place_mask, cv2.DIST_L2, 5)
+
+    # Gate matemático de interior limpo (antes de desenhar o texto em PT-BR!)
+    leftover_px = int(np.sum((np.linalg.norm(roi.astype(np.float32) - bg_bgr.astype(np.float32), axis=2) > 35) & (cv2.erode(place_mask, np.ones((7, 7), np.uint8)) > 0)))
+    return (rx1, ry1, dist, float(dist.max())), leftover_px
 
 
 def fit_text_strict_axis(draw, text, enfase, mask_info, font_norm, font_emph, allow_fallback=False):
@@ -314,7 +304,9 @@ def main():
         masks = []
         for item in items:
             is_edge = (item["caixa"][0] <= 2 or item["caixa"][2] >= W - 2)
-            mi = clean_balloon_interior(img_bgr, item["caixa"], is_edge=is_edge, is_yellow_box=(item["tipo"] == "narracao"))
+            mi, leftover_px = clean_balloon_interior(img_bgr, item["caixa"], is_edge=is_edge, is_yellow_box=(item["tipo"] == "narracao"))
+            if leftover_px > 5:
+                print(f"  [SUJO] {item['id']}: {leftover_px} px de tinta sobrando antes do texto!")
             masks.append((item, mi))
 
         pil = Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB))
