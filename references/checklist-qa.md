@@ -12,6 +12,8 @@ Só entregue o PDF quando **todos** os itens passarem:
 - [ ] Nenhuma `caixa` de lóbulos vizinhos se sobrepõe em balões duplos/triplos (separar na cintura!).
 - [ ] Nenhum contorno de balão foi cortado em formato quadrado (“efeito Paint”) — limpeza feita apenas sobre glifos desconectados da borda externa.
 - [ ] Textos curtos em balões ovais (`"SIM. DÁ."`, `"VAI!"`, `"EU SOU GROOT."`) estão bem centralizados dentro do oval real (sem encostar nas laterais nem vazar fora da borda).
+- [ ] A ocupação visual de cada balão combina com o original em inglês (sem texto minúsculo boiando em balão grande nem linhas comprimidas encostando na borda).
+- [ ] Nenhum `[FALLBACK]` apareceu no log de renderização (toda fala passou por encaixe real e quebra multi-linha).
 - [ ] Todas as linhas de cada balão estão centralizadas no mesmo eixo vertical (`anchor_x`).
 - [ ] Altura das maiúsculas está em **22 px** (faixa **20–23 px**); se não couber, foi usada `traducao_curta` em vez de diminuir demais a fonte.
 - [ ] Nenhum acento (`Á`, `Ã`, `Ç`, `Ê`, `É`, `Ó`, `Õ`, `Ú`) encosta na linha de cima.
