@@ -11,7 +11,17 @@ Só entregue o PDF quando **todos** os itens passarem:
 - [ ] Limpeza completa parede a parede até o contorno preto real — sem pontos, aspas, traços, cacos de 1–2 letras ou halos de anti-aliasing sobrando (conferir balões duplos, lóbulos vizinhos, rabichos longos e caixas de narração em recorte ampliado!).
 - [ ] Nenhuma `caixa` de lóbulos vizinhos se sobrepõe em balões duplos/triplos (separar na cintura!).
 - [ ] Nenhum contorno de balão foi cortado em formato quadrado (“efeito Paint”) — limpeza feita apenas sobre glifos desconectados da borda externa (em caixas escuras de borda fina, nunca usar `MORPH_CLOSE` atravessando a linha colorida!).
-- [ ] Páginas finais auditadas com o mesmo rigor das páginas iniciais (em edições longas, dividir a transcrição e QA em 3 lotes paralelos).
+- [ ] Páginas finais auditadas com o mesmo rigor das páginas iniciais (em edições longas, dividir a transcrição e QA em 4 lotes paralelos).
+- [ ] Cada balão classificado pelo tipo (normal, grito, rádio/eletrônico, sussurro, pensamento, recordatório, onomatopeia) — com fonte/hierarquia/contorno fieis ao original.
+- [ ] Zero borrão `TELEA` em balões brancos/explosões (usar reconstrução vetorial 2× *supersampled* + `INPAINT_NS` fino apenas em resquícios externos) e zero halo branco em recordatórios creme (gradiente linha a linha protegendo a borda fina).
+- [ ] Falas interrompidas usam travessão `—` (`ARMADI—`), nunca `--`; gaguejos usam hífen simples (`B-BUCKY`).
+- [ ] Textos sobre parede/arte (ex.: datas sem caixa) e rodapés de encerramento (`CONTINUA...`) limpos sem retângulos cinzas/pretos cobrindo a arte.
+- [ ] Balões originalmente vazios **sempre preenchidos** com fala curta, genérica e segura (seguindo rabicho/ação/quadros vizinhos, mesma fonte e tamanho da página, sem inventar fatos novos); balões com texto ilegível marcados para revisão (`confianca <= 3`), nunca inventados.
+- [ ] Onomatopeias e gritos sem balão mantidos **sem** criar balão/fundo branco novo (ou preservados com tradução discreta ao lado se o fundo não permitir reconstrução limpa).
+- [ ] Reconstrução de fundo fora de balão branco refaz cores/linhas/degradês sem manchas lisas, cinzas ou borradas.
+- [ ] Tipo de fonte fiel ao original: máquina de escrever continua máquina de escrever (com caixa mista quando for o caso); títulos/créditos estilizados usam fonte semelhante.
+- [ ] Tamanho mínimo do texto traduzido ≥ **80%** do tamanho do texto original no mesmo balão (encurtar frase em vez de encolher demais).
+- [ ] Comparação final lado a lado (`ORIG × REND`) conferindo mesma forma de balão, nada novo adicionado, nada da arte apagado e zero borrão residual.
 - [ ] Textos curtos em balões ovais (`"SIM. DÁ."`, `"VAI!"`, `"EU SOU GROOT."`) estão bem centralizados dentro do oval real (sem encostar nas laterais nem vazar fora da borda).
 - [ ] A ocupação visual de cada balão combina com o original em inglês (sem texto minúsculo boiando em balão grande nem linhas comprimidas encostando na borda).
 - [ ] Nenhum `[FALLBACK]` apareceu no log de renderização (toda fala passou por encaixe real e quebra multi-linha).
