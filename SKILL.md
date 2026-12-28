@@ -62,13 +62,15 @@ Esta skill transforma PDFs/imagens de quadrinhos em edições traduzidas para **
 11. **Iguale a ocupação visual do balão original.** Se o texto em PT-BR for mais curto que o original em inglês, suba levemente o tamanho da fonte (até preencher o balão com equilíbrio e respiro natural); se for mais longo, quebre em formato oval/diamante e ajuste a fonte para baixo dentro da faixa legível (em vez de deixar um bloco minúsculo boiando ou encostando na borda).
 12. **Nunca permita fallback silencioso de 1 linha sem quebra.** Se o encaixe automático falhar (ex.: `caixa` deslocada do oval real), **sempre** registre `[FALLBACK]` no log e corrija a `caixa` — um fallback em linha única joga a fala direto para fora do balão (ex.: `"EU SOU GROOT."` no fundo).
 13. **Em caixas escuras de borda fina (robôs/HUDs), nunca use `MORPH_CLOSE` ou `drawContours`.** Fechar pixels escuros atravessa a borda colorida de 2 px e pinta manchas pretas sobre o cabelo/arte do personagem (“efeito Paint”). Trave a cor da borda (`is_lime`, `is_red` etc.) como barreira intransponível e apague **somente os glifos pequenos desconectados** cercados pelo interior escuro.
+14. **Trave o posicionamento horizontal e vertical em `centro: [cx, cy]` validado visualmente.** Em vez de depender apenas do pico de `distanceTransform` (que pode derivar em ovais inclinados ou retângulos largos), grave no JSON o **`centro: [cx, cy]`** real do oval (excluindo o rabicho) e quebre/escale o texto **simetricamente ao redor desse ponto** — zera falas descentralizadas e elimina `[FALLBACK]` já na primeira renderização!
 
-## Escala sem perder qualidade (3 lotes em paralelo)
-Para edições longas (20+ páginas), **não faça tudo em uma única passada sequencial** (o rigor tende a cair nas páginas finais). Divida em **3 lotes paralelos** com subagentes independentes — cada um responsável por transcrição visual, `caixa` exatas e inspeção ampliada do seu trecho:
-- **Lote A:** primeiras páginas (ex.: p. 1–8)
-- **Lote B:** páginas do meio (ex.: p. 9–15)
-- **Lote C:** páginas finais (ex.: p. 16–fim, incluindo teaser e cartas)
-Combine com o **`llm-router`** (opcional, APIs gratuitas em `.env.example`) para tradução/revisão independente e consistência de glossário entre os 3 lotes antes de renderizar com zero `[FALLBACK]` e zero `[SUJO]`.
+## Escala sem perder qualidade (4 lotes em paralelo)
+Para edições longas (20+ páginas), **não faça tudo em uma única passada sequencial** (o rigor tende a cair nas páginas finais). Divida em **4 lotes paralelos** (~5–6 páginas por subagente) — cada um responsável por transcrição visual em **MAIÚSCULAS**, `caixa` cobrindo 100% do texto inglês, `centro: [cx, cy]` validado em overlay e inspeção ampliada do seu trecho:
+- **Lote A:** abertura, créditos e primeiras páginas (ex.: p. 1–6)
+- **Lote B:** primeiro miolo (ex.: p. 7–12)
+- **Lote C:** segundo miolo (ex.: p. 13–17)
+- **Lote D:** clímax, encerramento (`FIM`) e cartas (ex.: p. 18–fim)
+Combine com o **`llm-router`** (opcional, APIs gratuitas em `.env.example`) para tradução/revisão independente e consistência de glossário entre os 4 lotes antes de renderizar com zero `[FALLBACK]` e zero `[SUJO]`.
 
 ## APIs gratuitas (opcionais via `llm-router`)
 Veja [`.env.example`](.env.example) e [`README.md`](README.md). Nenhuma API externa é obrigatória para usar a skill: ela funciona de ponta a ponta apenas com a visão do próprio agente + Python local (`pymupdf`, `opencv-python-headless`, `pillow`, `rapidocr-onnxruntime`). Configurar provedores gratuitos (Groq, Cloudflare Workers AI, OpenRouter, Google AI Studio, NVIDIA NIM ou Ollama local) ajuda a delegar a **segunda revisão** e auditorias de consistência em lote, economizando tokens e tempo.
