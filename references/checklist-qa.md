@@ -9,6 +9,7 @@ Só entregue o PDF quando **todos** os itens passarem:
 - [ ] Gate matemático de interior limpo passou (`[SUJO]` = 0) antes de desenhar o texto em PT-BR.
 - [ ] Renderização executada em duas etapas (Pass 1: limpar todas as regiões da página; Pass 2: desenhar todos os textos PT-BR) para impedir que um balão vizinho corte letras do anterior.
 - [ ] Limpeza completa parede a parede até o contorno preto real — sem pontos, aspas, traços, cacos de 1–2 letras ou halos de anti-aliasing sobrando (conferir balões duplos, lóbulos vizinhos, rabichos longos e caixas de narração em recorte ampliado!).
+- [ ] Caixas de narração: a borda real foi detectada pela largura/altura inteira (não por faixa central) e a limpeza cobriu toda a caixa (margem 4 px) — sem última linha inglesa sobrando embaixo do PT.
 - [ ] Nenhuma `caixa` de lóbulos vizinhos se sobrepõe em balões duplos/triplos (separar na cintura!).
 - [ ] Nenhum contorno de balão foi cortado em formato quadrado (“efeito Paint”) — limpeza feita apenas sobre glifos desconectados da borda externa (em caixas escuras de borda fina, nunca usar `MORPH_CLOSE` atravessando a linha colorida!).
 - [ ] Páginas finais auditadas com o mesmo rigor das páginas iniciais (em edições longas, dividir a transcrição e QA em 4 lotes paralelos).
