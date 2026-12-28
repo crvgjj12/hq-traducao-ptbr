@@ -61,6 +61,14 @@ Esta skill transforma PDFs/imagens de quadrinhos em edições traduzidas para **
 10. **Use `pad=24` nos limpadores de glifos coloridos/escuros.** Com `pad=0`, letras perto da borda da `caixa` parecem tocar a borda externa da imagem recortada (`touches=True`) e não são apagadas, deixando sobras (`IT`, `Y`, `HE/96`). Com margem de 24 px, só os elementos realmente externos ficam de fora.
 11. **Iguale a ocupação visual do balão original.** Se o texto em PT-BR for mais curto que o original em inglês, suba levemente o tamanho da fonte (até preencher o balão com equilíbrio e respiro natural); se for mais longo, quebre em formato oval/diamante e ajuste a fonte para baixo dentro da faixa legível (em vez de deixar um bloco minúsculo boiando ou encostando na borda).
 12. **Nunca permita fallback silencioso de 1 linha sem quebra.** Se o encaixe automático falhar (ex.: `caixa` deslocada do oval real), **sempre** registre `[FALLBACK]` no log e corrija a `caixa` — um fallback em linha única joga a fala direto para fora do balão (ex.: `"EU SOU GROOT."` no fundo).
+13. **Em caixas escuras de borda fina (robôs/HUDs), nunca use `MORPH_CLOSE` ou `drawContours`.** Fechar pixels escuros atravessa a borda colorida de 2 px e pinta manchas pretas sobre o cabelo/arte do personagem (“efeito Paint”). Trave a cor da borda (`is_lime`, `is_red` etc.) como barreira intransponível e apague **somente os glifos pequenos desconectados** cercados pelo interior escuro.
+
+## Escala sem perder qualidade (3 lotes em paralelo)
+Para edições longas (20+ páginas), **não faça tudo em uma única passada sequencial** (o rigor tende a cair nas páginas finais). Divida em **3 lotes paralelos** com subagentes independentes — cada um responsável por transcrição visual, `caixa` exatas e inspeção ampliada do seu trecho:
+- **Lote A:** primeiras páginas (ex.: p. 1–8)
+- **Lote B:** páginas do meio (ex.: p. 9–15)
+- **Lote C:** páginas finais (ex.: p. 16–fim, incluindo teaser e cartas)
+Combine com o **`llm-router`** (opcional, APIs gratuitas em `.env.example`) para tradução/revisão independente e consistência de glossário entre os 3 lotes antes de renderizar com zero `[FALLBACK]` e zero `[SUJO]`.
 
 ## APIs gratuitas (opcionais via `llm-router`)
 Veja [`.env.example`](.env.example) e [`README.md`](README.md). Nenhuma API externa é obrigatória para usar a skill: ela funciona de ponta a ponta apenas com a visão do próprio agente + Python local (`pymupdf`, `opencv-python-headless`, `pillow`, `rapidocr-onnxruntime`). Configurar provedores gratuitos (Groq, Cloudflare Workers AI, OpenRouter, Google AI Studio, NVIDIA NIM ou Ollama local) ajuda a delegar a **segunda revisão** e auditorias de consistência em lote, economizando tokens e tempo.

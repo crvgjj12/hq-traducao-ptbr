@@ -10,7 +10,8 @@ Só entregue o PDF quando **todos** os itens passarem:
 - [ ] Renderização executada em duas etapas (Pass 1: limpar todas as regiões da página; Pass 2: desenhar todos os textos PT-BR) para impedir que um balão vizinho corte letras do anterior.
 - [ ] Limpeza completa parede a parede até o contorno preto real — sem pontos, aspas, traços, cacos de 1–2 letras ou halos de anti-aliasing sobrando (conferir balões duplos, lóbulos vizinhos, rabichos longos e caixas de narração em recorte ampliado!).
 - [ ] Nenhuma `caixa` de lóbulos vizinhos se sobrepõe em balões duplos/triplos (separar na cintura!).
-- [ ] Nenhum contorno de balão foi cortado em formato quadrado (“efeito Paint”) — limpeza feita apenas sobre glifos desconectados da borda externa.
+- [ ] Nenhum contorno de balão foi cortado em formato quadrado (“efeito Paint”) — limpeza feita apenas sobre glifos desconectados da borda externa (em caixas escuras de borda fina, nunca usar `MORPH_CLOSE` atravessando a linha colorida!).
+- [ ] Páginas finais auditadas com o mesmo rigor das páginas iniciais (em edições longas, dividir a transcrição e QA em 3 lotes paralelos).
 - [ ] Textos curtos em balões ovais (`"SIM. DÁ."`, `"VAI!"`, `"EU SOU GROOT."`) estão bem centralizados dentro do oval real (sem encostar nas laterais nem vazar fora da borda).
 - [ ] A ocupação visual de cada balão combina com o original em inglês (sem texto minúsculo boiando em balão grande nem linhas comprimidas encostando na borda).
 - [ ] Nenhum `[FALLBACK]` apareceu no log de renderização (toda fala passou por encaixe real e quebra multi-linha).
