@@ -7,6 +7,7 @@ Só entregue o PDF quando **todos** os itens passarem:
 - [ ] Nenhum balão está vazio, duplicado, com texto de outro balão ou com OCR bruto impresso.
 - [ ] `scripts/qa_reocr.py` não aponta texto real no idioma original fora do glossário e dos efeitos sonoros preservados.
 - [ ] Gate matemático de interior limpo passou (`[SUJO]` = 0) antes de desenhar o texto em PT-BR.
+- [ ] Renderização executada em duas etapas (Pass 1: limpar todas as regiões da página; Pass 2: desenhar todos os textos PT-BR) para impedir que um balão vizinho corte letras do anterior.
 - [ ] Limpeza completa parede a parede até o contorno preto real — sem pontos, aspas, traços, cacos de 1–2 letras ou halos de anti-aliasing sobrando (conferir balões duplos, lóbulos vizinhos, rabichos longos e caixas de narração em recorte ampliado!).
 - [ ] Nenhuma `caixa` de lóbulos vizinhos se sobrepõe em balões duplos/triplos (separar na cintura!).
 - [ ] Nenhum contorno de balão foi cortado em formato quadrado (“efeito Paint”) — limpeza feita apenas sobre glifos desconectados da borda externa.
