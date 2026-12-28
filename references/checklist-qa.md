@@ -2,6 +2,10 @@
 
 Só entregue o PDF quando **todos** os itens passarem:
 
+- [ ] Escopo da edição conferido: capa original intacta, página editorial (recap/título/créditos) revisada e correta, promo da edição seguinte e página de scanlator/teaser fora do PDF final.
+- [ ] Textos diegéticos (manchetes, placas, inscrições em monumentos, capas de revista na arte) permanecem como no original, sem redesenho acidental; allow-list de QA registrada na ficha com a justificativa dos alertas mantidos.
+- [ ] JSON validado antes do render: IDs únicos, `tipo` no enum, `caixa` dentro da página, `centro` dentro da caixa/balão, `confianca <= 3` com `nota: "REVISAR"` listado, aspas curvas e travessão.
+- [ ] Encerramento especial (`To Be Continued...`/`CONTINUA...`) desenhado como rodapé/TBC sem cobrir estrela, escultura ou arte ao redor.
 - [ ] A arte saiu na resolução original, sem margens brancas nem redimensionamento.
 - [ ] O número de balões traduzidos é igual ao do original, página por página (incluindo balões cortados na borda, narrações, placas, créditos e seção de cartas quando houver).
 - [ ] Nenhum balão está vazio, duplicado, com texto de outro balão ou com OCR bruto impresso.
