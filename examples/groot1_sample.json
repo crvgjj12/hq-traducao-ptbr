@@ -1,0 +1,62 @@
+{
+  "obra": "Exemplo — Groot (Vol. 1, 2015) #1 (trecho ilustrativo)",
+  "resolucao_original": [1988, 3056],
+  "registros": [
+    {
+      "id": "p09_b03",
+      "pagina": 9,
+      "tipo": "fala",
+      "personagem": "Rocket",
+      "original": "THEY'RE ENDANGERING ME, SO NOW I WILL MAKE THEM MORE ENDANGERED.",
+      "traducao": "ELES ME AMEAÇARAM, ENTÃO VÃO FICAR MAIS AMEAÇADOS AINDA.",
+      "traducao_curta": "ME AMEAÇARAM, VÃO FICAR MAIS AMEAÇADOS.",
+      "tom": "furioso / sarcástico",
+      "enfase": ["ME", "MAIS"],
+      "caixa": [1538, 255, 1869, 439],
+      "confianca": 5,
+      "nota": "Preserva a raiz 'ameaç-' ligada ao balão anterior."
+    },
+    {
+      "id": "p09_b09",
+      "pagina": 9,
+      "tipo": "fala",
+      "personagem": "Caminhoneiro",
+      "original": "I'M OUTTA HERE!",
+      "traducao": "TÔ FORA!",
+      "traducao_curta": "TÔ FORA!",
+      "tom": "pânico",
+      "enfase": ["TÔ", "FORA"],
+      "caixa": [978, 2105, 1128, 2273],
+      "confianca": 5,
+      "nota": "Ênfase em toda a fala em negrito itálico."
+    },
+    {
+      "id": "p16_b08",
+      "pagina": 16,
+      "tipo": "fala",
+      "personagem": "Rocket",
+      "original": "AM I THE ONE WHO WOULDN'T SHUT UP ABOUT “TAKING THE SLOW, SCENIC ROUTE”?",
+      "traducao": "FUI EU QUE NÃO CALEI A BOCA SOBRE “IR COM CALMA, VENDO A PAISAGEM”?",
+      "traducao_curta": "FUI EU QUE INSISTI EM “VER A PAISAGEM”?",
+      "tom": "sarcástico",
+      "enfase": ["EU"],
+      "caixa": [1342, 835, 1695, 1068],
+      "confianca": 5,
+      "nota": "Usa aspas duplas curvas (“ ”) e mantém paralelo 'Fui EU que...'."
+    },
+    {
+      "id": "p21_b07",
+      "pagina": 21,
+      "tipo": "fala",
+      "personagem": "Mercenário",
+      "original": "HE'S A TOUGH ONE... GET THE SNARE.",
+      "traducao": "ESSE É DURO NA QUEDA... PEGA A ARMADILHA.",
+      "traducao_curta": "DURO NA QUEDA... PEGA A ARMADILHA.",
+      "tom": "sério / comando",
+      "enfase": ["A", "ARMADILHA"],
+      "caixa": [797, 1928, 1079, 2097],
+      "confianca": 3,
+      "nota": "Confirmar gênero de quem fala pelo comunicador (texto em PT-BR é neutro)."
+    }
+  ]
+}

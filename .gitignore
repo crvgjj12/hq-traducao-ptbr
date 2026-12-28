@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+trabalho/
+*.pdf
+*.cbr
+*.cbz
+*.rar
+*.jpg
+*.jpeg
+*.png

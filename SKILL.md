@@ -1,0 +1,52 @@
+---
+name: hq-traducao-ptbr
+description: Traduz HQs (comics, mangás, manhwas e quadrinhos europeus) para português brasileiro natural com qualidade editorial. Extrai páginas na resolução nativa, mapeia balões por ID com transcrição visual (sem confiar cegamente em OCR), cria ficha da obra e glossário fixo, aplica revisão independente (opcionalmente via APIs gratuitas do llm-router), limpa o texto original até o contorno sem apagar traço ou efeitos sonoros, e renderiza PT-BR com altura de maiúsculas uniforme, entrelinha segura para acentos, eixo central único, negrito itálico e aspas duplas curvas.
+---
+
+# Tradução de HQs para Português Brasileiro (`hq-traducao-ptbr`)
+
+Esta skill transforma PDFs/imagens de quadrinhos em edições traduzidas para **PT-BR falado natural**, com acabamento de gibi profissional.
+
+## Três regras acima de todas
+1. **Nunca traduza uma palavra que você não leu na imagem.** OCR erra letras parecidas em fontes de quadrinhos (ex.: `U` lido como `L` ou `LI` → `YOUR` vira `YOLR`, `TOUGH ONE` vira `TOLGHONE`). Sempre transcreva olhando o recorte ampliado.
+2. **Cada balão recebe exatamente uma tradução por ID.** Balões ligados são lidos juntos para contexto, mas escritos separadamente. Nunca misture, pule, imprima OCR bruto ou deixe balão vazio.
+3. **Português brasileiro natural, falado em voz alta.** Esconda o original e leia só o português: se soar traduzido ou depender do inglês para fazer sentido, reescreva a ideia do zero.
+
+## Fluxo obrigatório (com travas de qualidade)
+
+1. **Extrair na resolução nativa (`scripts/extract_pages.py`).**
+   - Nunca reduza as páginas (ex.: `1988 × 3056 px`, sem margens brancas).
+   - Gere grades com coordenadas (`pXX_grid.jpg`) e detecte balões candidatos.
+2. **Preencher a Ficha da Obra (`references/ficha-template.md`).**
+   - Defina tom, personagens (gênero, voz, exemplo), relações, glossário fixo, nomes oficiais no Brasil, política de efeitos sonoros, piadas longas e letras traiçoeiras da fonte.
+3. **Transcrever olhando a imagem (nunca às cegas).**
+   - Dê ID a cada balão (`p09_b01`), narração (`p10_n01`), placa (`p13_s01`), crédito (`p05_c01`), cartas (`p23_l01`) e efeito sonoro (`p09_e01`).
+   - Inclua balões cortados na borda do quadro e identifique **quem fala** (seguindo o rabicho) e **todas as palavras com ênfase em negrito itálico**.
+   - Se algo estiver ilegível, marque `confianca <= 3` e `nota: "REVISAR"`.
+4. **Traduzir a página inteira e devolver por ID em JSON.**
+   - Consulte `references/guia-traducao-hq-ptbr.md` (sintaxe brasileira, concordância, regência, expressões, interjeições).
+   - Use **`“ ”` (aspas duplas curvas)**, nunca aspas simples.
+   - Forneça sempre `traducao` e `traducao_curta` (mantendo piadas, negações e termos do glossário).
+5. **Revisão independente (opcionalmente via APIs gratuitas do `llm-router`).**
+   - Esta skill **funciona 100% sozinha** usando apenas o modelo principal do agente.
+   - Porém, usar um **segundo modelo revisor gratuito** (ex.: Groq Llama 3.3 70B / GPT-OSS 120B ou Cloudflare Workers AI — veja `.env.example`) acelera muito a checagem de sintaxe, gênero, glossário e negações sem gastar cota do modelo principal.
+6. **Gate de aprovação de 3 páginas.**
+   - Antes de traduzir a edição inteira, entregue 3 páginas representativas (muito diálogo, ação e letras difíceis) + Ficha + JSON + lista com `confianca <= 3`.
+7. **Renderizar na resolução nativa (`scripts/render_hq.py`).**
+   - **Altura das maiúsculas:** alvo **22 px** (faixa **20–23 px**). Se não couber, encurte a frase (`traducao_curta`) antes de reduzir a letra.
+   - **Entrelinha:** medida diretamente com `ÃÁÊÇÉÓÚG`, garantindo folga real (`≥ 3–4 px`) para nenhum acento encostar na linha de cima.
+   - **Ênfase:** negrito itálico (`comicz.ttf` ou equivalente) em **todas** as palavras destacadas no original.
+   - **Eixo vertical único:** todas as linhas de um balão centralizadas exatamente no mesmo `anchor_x`.
+   - **Limpeza até o contorno:** apaga o texto original, halos de anti-aliasing e pontos/riscos isolados no interior, preservando contorno preto, rabichos e efeitos sonoros desenhados.
+8. **QA automático e visual (`scripts/qa_reocr.py`).**
+   - Rode re-OCR nas páginas **renderizadas** para detectar qualquer sobra no idioma original fora do glossário e dos efeitos sonoros.
+   - Inspecione visualmente as comparações lado a lado (Original × PT-BR) — especialmente balões duplos, bordas e placas.
+   - Só conclua após passar em `references/checklist-qa.md`.
+
+## Scripts inclusos
+- `scripts/extract_pages.py` — extrai PDF em resolução nativa + gera grades rotuladas (`pXX_grid.jpg`) e lista caixas candidatas de balões.
+- `scripts/render_hq.py` — limpa balões preservando o contorno e renderiza o JSON em PDF sem margens brancas (com suporte a ênfase inline, aspas curvas, eixo único e entrelinha calibrada).
+- `scripts/qa_reocr.py` — audita páginas renderizadas via RapidOCR buscando sobras em inglês.
+
+## APIs gratuitas (opcionais via `llm-router`)
+Veja [`.env.example`](.env.example) e [`README.md`](README.md). Nenhuma API externa é obrigatória para usar a skill: ela funciona de ponta a ponta apenas com a visão do próprio agente + Python local (`pymupdf`, `opencv-python-headless`, `pillow`, `rapidocr-onnxruntime`). Configurar provedores gratuitos (Groq, Cloudflare Workers AI, OpenRouter, Google AI Studio, NVIDIA NIM ou Ollama local) ajuda a delegar a **segunda revisão** e auditorias de consistência em lote, economizando tokens e tempo.
